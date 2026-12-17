@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/farm.css"><title>แดชบอร์ด | Smart Farm</title></head>
+<body><div id="scene"></div>
+<header class="top"><h1>🌾 Smart Farm</h1><div><span id="net" class="dot"></span><span id="netTxt">กำลังเชื่อมต่อ…</span><button id="out" class="btn ghost">ออกจากระบบ</button></div></header>
+<main class="grid" id="grid"></main><div id="toast"></div>
+<script src="config.js"></script><script src="js/blynk.js"></script><script src="js/scene.js"></script>
+<script>
+const $=id=>document.getElementById(id),P=CONFIG.PIN,busy={};
+if(sessionStorage.getItem("farm_auth")!=="1")location.replace("index.html");
+buildScene(true);
+const leds=[["LED 1","ไฟโรงนา",P.LED1],["LED 2","ไฟคอกวัว",P.LED2]];
+$("grid").innerHTML=leds.map(([l,n],i)=>`<section class="card" style="--d:${i*.12}s"><h2>💡 ${l}</h2><p class="sub">${n}</p><div class="row"><label class="sw"><input type="checkbox" id="t${i+1}"><span></span></label><div class="lamp" id="l${i+1}"></div></div><b id="s${i+1}">ปิดอยู่</b></section>`).join("")+
+[["🌡️ อุณหภูมิ","t",""],["💧 ความชื้น","h","h"]].map(([n,k,c],i)=>`<section class="card" style="--d:${.24+i*.12}s"><h2>${n}</h2><div class="ring ${c}" id="r${k}"><div id="v${k}">--</div></div><p class="hint" id="n${k}">รอข้อมูล…</p></section>`).join("");
+function showLed(i,on){$("t"+i).checked=on;$("l"+i).classList.toggle("on",on);$("s"+i).textContent=on?"เปิดอยู่":"ปิดอยู่";document.body.classList.toggle("led"+i,on)}
+function toast(m){$("toast").textContent=m;$("toast").classList.add("show");setTimeout(()=>$("toast").classList.remove("show"),2800)}
+[1,2].forEach(i=>$("t"+i).onchange=async e=>{const on=e.target.checked;busy[i]=1;showLed(i,on);
+ try{await blynk.set(leds[i-1][2],on?1:0)}catch{showLed(i,!on);toast("ส่งคำสั่งไม่สำเร็จ ลองใหม่อีกครั้ง")}busy[i]=0});
+function ring(k,v,max,unit,hint){const n=parseFloat(v);if(isNaN(n))return;
+ $("r"+k).style.setProperty("--p",Math.min(100,Math.max(0,n/max*100)));$("v"+k).textContent=n.toFixed(1)+unit;$("n"+k).textContent=hint(n)}
+async function poll(){try{
+ const [a,b,t,h]=await Promise.all([P.LED1,P.LED2,P.TEMP,P.HUM].map(p=>blynk.get(p)));
+ if(!busy[1])showLed(1,a==="1");if(!busy[2])showLed(2,b==="1");
+ ring("t",t,50,"°C",n=>n>32?"🥵 ร้อน วัวต้องการน้ำ":n<20?"🥶 เย็น":"😊 อุณหภูมิกำลังดี");
+ ring("h",h,100,"%",n=>n>80?"ชื้นมาก":n<40?"แห้ง ควรรดน้ำ":"ความชื้นเหมาะสม");
+ $("net").className="dot ok";$("netTxt").textContent="ออนไลน์";
+}catch{$("net").className="dot";$("netTxt").textContent="ออฟไลน์"}}
+poll();setInterval(poll,CONFIG.POLL_MS);
+$("out").onclick=()=>{sessionStorage.clear();location.replace("index.html")};
+</script></body></html>

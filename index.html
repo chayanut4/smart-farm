@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="css/farm.css"><title>เข้าสู่ระบบ | Smart Farm</title></head>
+<body class="page-login"><div id="scene"></div>
+<main class="login card" id="box"><div class="logo">🐄</div><h1>Smart Farm</h1><p class="sub">เข้าสู่ระบบฟาร์มอัจฉริยะ</p>
+<form id="f"><input id="u" placeholder="ชื่อผู้ใช้" autocomplete="username" required><input id="p" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" required><button class="btn" id="go">เข้าสู่ระบบ</button></form><p id="err" role="alert"></p></main>
+<script src="config.js"></script><script src="js/blynk.js"></script><script src="js/scene.js"></script>
+<script>
+buildScene(false);
+if(sessionStorage.getItem("farm_auth")==="1")location.replace("dashboard.html");
+const $=id=>document.getElementById(id);
+$("f").onsubmit=async e=>{e.preventDefault();$("go").disabled=true;$("err").textContent="กำลังตรวจสอบ…";
+ try{
+  const [u,p]=await Promise.all([blynk.get(CONFIG.PIN.USER,CONFIG.TOKEN_LOGIN),blynk.get(CONFIG.PIN.PASS,CONFIG.TOKEN_LOGIN)]);
+  if($("u").value.trim()===u&&$("p").value===p){sessionStorage.setItem("farm_auth","1");location.replace("dashboard.html");return}
+  fail("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+ }catch{fail("เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตและ Token")}
+};
+function fail(m){$("err").textContent=m;$("box").classList.add("shake");
+ setTimeout(()=>location.replace("index.html"),1400)} // ผิด -> กลับหน้าแรก
+</script></body></html>
